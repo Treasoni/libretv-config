@@ -254,6 +254,52 @@ class QualityGuardTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertIn(f"{option} requires --project", result.stderr)
 
+    def test_installed_ci_scanner_is_read_only_and_redacts_findings(self) -> None:
+        tool = load_script("rulesync_tool", "templates/starter/ai/scripts/rulesync_tool.py")
+        try:
+            tool.resolve(download=False)
+        except FileNotFoundError:
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                self.fail("CI must provision the verified Rulesync cache before starter tests")
+            self.skipTest(f"Install Rulesync {tool.VERSION} or populate its verified cache")
+
+        with tempfile.TemporaryDirectory() as directory:
+            project = Path(directory) / "CI project"
+            subprocess.run(["git", "init", "--quiet", str(project)], check=True)
+            subprocess.run(
+                [sys.executable, "-B", str(ROOT / "scripts/install.py"), "init", "--target", str(project),
+                 "--with-github-actions", "--apply", "--yes", "--offline"],
+                check=True, capture_output=True,
+            )
+            security = project / ".ai/ci/security"
+            sample = "sk-" + "a" * 20
+
+            def snapshot() -> dict[Path, bytes]:
+                return {path: path.read_bytes() for path in project.rglob("*")
+                        if ".git" not in path.parts and path.is_file()}
+
+            def audit(status: int, expected: str) -> None:
+                before = snapshot()
+                result = subprocess.run(
+                    [RUN_BASH, ".ai/ci/security/audit-secrets.sh", "--project"], cwd=project,
+                    capture_output=True, text=True, encoding="utf-8",
+                )
+                output = result.stdout + result.stderr
+                self.assertFalse(sample in output, "Scanner exposed a credential in its output")
+                self.assertEqual(result.returncode, status, output)
+                self.assertIn(expected, output)
+                self.assertTrue(before == snapshot(), "Scanner modified the project")
+
+            audit(0, "Security audit passed")
+            source = project / "app.py"
+            source.write_text("requests.get('https://example.invalid', verify=" + "False)\n", encoding="utf-8")
+            subprocess.run(["git", "add", "app.py"], cwd=project, check=True, capture_output=True)
+            audit(0, "worktree:app.py:1:transport-security-disabled")
+            source.write_text(f'value = "{sample}"\n', encoding="utf-8")
+            audit(2, "worktree:app.py:1:openai-style-api-key")
+            (security / "detect-risks.pl").unlink()
+            audit(1, "a bundled security detector is missing")
+
     def test_repository_passes_strict_project_audit(self) -> None:
         auditor = ROOT / "skills/security-secret-audit/scripts/audit-secrets.sh"
         result = subprocess.run(

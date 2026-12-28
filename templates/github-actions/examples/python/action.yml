@@ -1,0 +1,11 @@
+name: Prepare Python tests
+description: Install dependencies for the Python interpreter provided by ATK CI.
+runs:
+  using: composite
+  steps:
+    - name: Install project requirements if present
+      shell: bash
+      run: |
+        if [[ -f requirements.txt ]]; then
+          python -m pip install -r requirements.txt
+        fi

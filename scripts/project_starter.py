@@ -16,7 +16,7 @@ sys.path.insert(0, str(STARTER / "ai/scripts"))
 sys.path.insert(0, str(WORKFLOW / "scripts"))
 sys.path.append(str(ROOT / "skills/multi-agent-sync/scripts"))
 import jsonc
-from project_files import Project, digest, encode, normalized
+from project_files import Project, digest, encode, normalized, safe_path
 from project_sync import CLIENTS, DIRECTORIES, INDEX, ROUTES, configuration, load_sources, prepare, protect_local_settings
 from rulesync_tool import CURRENT, LOCK, LOCK_DATA, STATE, parse_lock, resolve
 import rulesync_updates
@@ -50,6 +50,60 @@ IGNORE = """\
 /rulesync.local.jsonc
 /CLAUDE.local.md
 """
+CI_WORKFLOW = ".github/workflows/atk-ci.yml"
+PROJECT_SETUP = ".github/actions/atk-project-setup/action.yml"
+CREDENTIAL_IGNORE = """\
+# security-secret-audit: local credentials
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+*.key
+*.p12
+*.pfx
+# security-secret-audit: end local credentials
+"""
+
+
+def github_actions_files() -> dict[str, bytes]:
+    """Only ship the reviewed workflow, examples and standalone audit scripts."""
+    sources = {
+        CI_WORKFLOW: "templates/github-actions/atk-ci.yml",
+        ".ai/ci/README.md": "templates/github-actions/README.md",
+    }
+    for language in ("python", "nodejs", "go"):
+        for name in ("action.yml", "verification.json"):
+            path = f"examples/{language}/{name}"
+            sources[f".ai/ci/{path}"] = f"templates/github-actions/{path}"
+    for name in ("audit-secrets.sh", "detect-secrets.pl", "detect-risks.pl"):
+        sources[f".ai/ci/security/{name}"] = f"skills/security-secret-audit/scripts/{name}"
+    return {dest: normalized(dest, safe_path(ROOT, src).read_bytes()) for dest, src in sources.items()}
+
+
+def seed_ignore(project: Project, *, add_credentials: bool) -> None:
+    old = project.original_bytes(".gitignore") or b""
+    text = old.decode("utf-8")
+    lines = text.removeprefix("\ufeff").splitlines()
+    newline = "\r\n" if "\r\n" in text else "\n"
+    missing = [p for p in IGNORE.splitlines() if p not in lines]
+    if missing:
+        text += newline.join(["", "# Agent Template Kits local outputs", *missing, ""])
+    if add_credentials:
+        block = CREDENTIAL_IGNORE.splitlines()
+        markers = [line for line in lines if line in (block[0], block[-1])]
+        if not markers:
+            # Put defaults first so existing project-specific patterns take precedence.
+            prefix = "\ufeff" + newline if text.startswith("\ufeff") else ""
+            text = prefix + newline.join([*block, ""]) + text.removeprefix("\ufeff")
+            print("[ADD] .gitignore: local credential ignore block")
+        elif markers != [block[0], block[-1]]:
+            raise ValueError("[CONFLICT] .gitignore: ambiguous local credential ignore markers")
+    if text.encode() != old:
+        project.put(".gitignore", text.encode())
 
 
 def seed_files() -> dict[str, bytes]:
@@ -106,7 +160,8 @@ def seed_files() -> dict[str, bytes]:
     return result
 
 
-def seed(project: Project, previous: dict, codebuddy: bool, *, follow_template: bool = False) -> dict:
+def seed(project: Project, previous: dict, codebuddy: bool, *, follow_template: bool = False,
+         github_actions: bool = False) -> dict:
     managed = previous.get("managed_files", {})
     if not isinstance(managed, dict):
         raise ValueError(f"Invalid fingerprints in {STATE}")
@@ -114,9 +169,16 @@ def seed(project: Project, previous: dict, codebuddy: bool, *, follow_template: 
     override = previous.get("rulesync_override", False) and not follow_template
     lock = {"current": CURRENT, "history": []}
     conflicts = []
-    for name, data in seed_files().items():
+    # Only an installer-owned workflow opts existing projects into future CI updates.
+    ci_files = github_actions_files() if github_actions or CI_WORKFLOW in managed else {}
+    if ci_files and project.original_bytes(PROJECT_SETUP) is not None:
+        print(f"[INFO] {PROJECT_SETUP} enables project checks. Review it and .ai/verification.json before running CI.")
+    for name, data in (seed_files() | ci_files).items():
         old = project.original_bytes(name)
         if old is not None:
+            if name in ci_files and name not in managed:
+                conflicts.append(name)
+                continue
             old = normalized(name, old)
         if previous and old is None and name in managed:
             raise ValueError(f"[CONFLICT] {name}: previously installed file removed")
@@ -163,19 +225,14 @@ def seed(project: Project, previous: dict, codebuddy: bool, *, follow_template: 
     if codebuddy and "codebuddy" not in targets:
         project.put("rulesync.jsonc", jsonc.add_codebuddy((project.stage / "rulesync.jsonc").read_bytes()))
         targets = configuration(project.stage)
-    old_ignore = project.original_bytes(".gitignore") or b""
-    lines = old_ignore.decode("utf-8").splitlines()
-    missing = [p for p in IGNORE.splitlines() if p not in lines]
-    if missing:
-        extra = "\n# Agent Template Kits local outputs\n" + "\n".join(missing) + "\n"
-        project.put(".gitignore", old_ignore + extra.encode())
+    seed_ignore(project, add_credentials=github_actions and CI_WORKFLOW not in managed)
     return {"schema_version": 3, "mode": "rulesync", "rulesync_version": lock["current"]["version"],
             "rulesync_override": override,
             "targets": targets, "managed_files": updated}
 
 
 def install(target: Path, *, apply: bool, codebuddy: bool, offline: bool, update: bool = False,
-            follow_template: bool = False) -> int:
+            follow_template: bool = False, github_actions: bool = False) -> int:
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise ValueError(f"Expected an unlinked project directory: {target}")
     with tempfile.TemporaryDirectory(prefix="agent-starter-") as scratch:
@@ -188,7 +245,7 @@ def install(target: Path, *, apply: bool, codebuddy: bool, offline: bool, update
         if update and not previous:
             raise ValueError(f"Missing {STATE}")
         load_sources(project)
-        state = seed(project, previous, codebuddy, follow_template=follow_template)
+        state = seed(project, previous, codebuddy, follow_template=follow_template, github_actions=github_actions)
         protect_local_settings(project.root, state["targets"])
         pin = parse_lock((project.stage / LOCK).read_bytes())["current"]
         version = pin["version"]
@@ -247,6 +304,8 @@ def main(argv: list[str], *, update: bool = False) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, type=Path, help="New or existing project directory")
     parser.add_argument("--with-codebuddy", action="store_true", help="Also configure CodeBuddy")
+    parser.add_argument("--with-github-actions", action="store_true",
+                        help="Install GitHub Actions CI and keep it enabled on later updates")
     parser.add_argument("--apply", action="store_true", help="Write after preflight. Default: preview only.")
     parser.add_argument("--yes", action="store_true", help="Skip the interactive confirmation")
     parser.add_argument("--offline", action="store_true", help="Never download Rulesync")
@@ -261,7 +320,7 @@ def main(argv: list[str], *, update: bool = False) -> int:
             return 0
     try:
         return install(target, apply=args.apply, codebuddy=args.with_codebuddy, offline=args.offline, update=update,
-                       follow_template=update and args.follow_template)
+                       follow_template=update and args.follow_template, github_actions=args.with_github_actions)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"[ERROR] {error}", file=sys.stderr)
         return 1

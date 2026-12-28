@@ -1,0 +1,5 @@
+{
+  "checks": [
+    {"name": "go-tests", "command": ["go", "test", "./..."]}
+  ]
+}

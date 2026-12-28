@@ -21,6 +21,12 @@ from starter_checks import memory, source_files, task_table
 
 INSTALL = ROOT / "scripts/install.py"
 TEMPLATE = ROOT / "templates/starter"
+CI_TEMPLATE = ROOT / "templates/github-actions"
+CI_WORKFLOW = ".github/workflows/atk-ci.yml"
+PROJECT_SETUP = ".github/actions/atk-project-setup/action.yml"
+CI_OPTION = "--with-github-actions"
+IGNORE_BEGIN = "# security-secret-audit: local credentials"
+IGNORE_END = "# security-secret-audit: end local credentials"
 
 
 def files(root: Path) -> dict[str, bytes]:
@@ -73,6 +79,122 @@ class StarterTests(unittest.TestCase):
         self.assertEqual(files(self.project), before)
         self.write(".agent-template-kits/install-state.json", '{"schema_version":2}')
         self.assertIn("original update", self.init("--apply", "--yes", ok=False))
+
+    def test_ci_preview_and_first_install_conflicts_never_write(self) -> None:
+        self.assertNotIn(CI_WORKFLOW, self.init())
+        preview = self.init(CI_OPTION)
+        for path in (CI_WORKFLOW, ".ai/ci/security/audit-secrets.sh", ".gitignore"):
+            self.assertIn(f"[CREATE] {path}", preview)
+        self.assertFalse(self.project.exists())
+
+        # Even a byte-identical workflow belongs to the user until installed by ATK.
+        workflow = self.write(CI_WORKFLOW, (CI_TEMPLATE / "atk-ci.yml").read_text(encoding="utf-8"))
+        extra = self.write(".ai/ci/README.md", "Project notes\n")
+        before = files(self.project)
+        for args in ((), ("--apply", "--yes")):
+            error = self.init(CI_OPTION, *args, ok=False)
+            self.assertIn(f"[CONFLICT] {CI_WORKFLOW}", error)
+            self.assertIn("[CONFLICT] .ai/ci/README.md", error)
+            self.assertEqual(files(self.project), before)
+        workflow.unlink()
+        extra.unlink()
+        self.write(".gitignore", IGNORE_BEGIN + "\n.env\n")
+        before = files(self.project)
+        self.assertIn("[CONFLICT] .gitignore", self.init(CI_OPTION, "--apply", "--yes", ok=False))
+        self.assertEqual(files(self.project), before)
+        if os.name != "nt":
+            self.write(".gitignore", "# Existing project\n")
+            workflow.symlink_to(self.base / "outside")
+            self.assertIn("linked path", self.init(CI_OPTION, "--apply", "--yes", ok=False))
+            workflow.unlink()
+            setup = self.project / PROJECT_SETUP
+            setup.parent.mkdir(parents=True)
+            setup.symlink_to(self.base / "outside")
+            self.assertIn("linked path", self.init(CI_OPTION, "--apply", "--yes", ok=False))
+            self.assertFalse((self.base / "outside").exists())
+
+    def test_ci_init_installs_only_declared_files_and_preserves_crlf(self) -> None:
+        self.require_cli()
+        previous = "# Project policy\r\n.env.example\r\n/local.db\r\n"
+        ignore = self.write(".gitignore", previous)
+        self.init(CI_OPTION, "--apply", "--yes")
+        sources = {CI_WORKFLOW: CI_TEMPLATE / "atk-ci.yml", ".ai/ci/README.md": CI_TEMPLATE / "README.md"}
+        for language in ("python", "nodejs", "go"):
+            for file in ("action.yml", "verification.json"):
+                path = f"examples/{language}/{file}"
+                sources[f".ai/ci/{path}"] = CI_TEMPLATE / path
+        for file in ("audit-secrets.sh", "detect-secrets.pl", "detect-risks.pl"):
+            sources[f".ai/ci/security/{file}"] = ROOT / "skills/security-secret-audit/scripts" / file
+
+        installed = files(self.project)
+        self.assertEqual({p for p in installed if p.startswith((".github/", ".ai/ci/"))}, set(sources))
+        managed = json.loads(installed[tool.STATE])["managed_files"]
+        for name, source in sources.items():
+            content = source.read_bytes().replace(b"\r\n", b"\n")
+            self.assertEqual(installed[name], content)
+            self.assertEqual(managed[name], hashlib.sha256(content).hexdigest())
+            (self.project / name).write_bytes(content.replace(b"\n", b"\r\n"))
+        if os.name != "nt":
+            self.assertTrue(os.access(self.project / ".ai/ci/security/audit-secrets.sh", os.X_OK))
+        current = ignore.read_bytes().decode()
+        self.assertIn(previous, current)
+        self.assertNotIn("\n", current.replace("\r\n", ""))
+        policy = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        block = policy[policy.index(IGNORE_BEGIN):policy.index(IGNORE_END) + len(IGNORE_END)]
+        self.assertTrue(current.startswith(block.replace("\n", "\r\n")))
+        self.assertEqual(current.count(IGNORE_BEGIN), 1)
+        self.assertEqual(json.loads(installed[".ai/verification.json"]), {"checks": []})
+        before = files(self.project)
+        self.init(CI_OPTION, "--apply", "--yes")
+        self.execute(INSTALL, "update", "--target", str(self.project), "--apply", "--yes", "--offline")
+        self.agent("check")
+        self.assertEqual(files(self.project), before)
+
+    def test_ci_later_opt_in_upgrade_and_local_changes(self) -> None:
+        self.require_cli()
+        update = ("update", "--target", str(self.project), "--offline")
+        apply = ("--apply", "--yes")
+        self.write(".github/workflows/other.yml", "name: Existing\n")
+        self.init(*apply)
+        self.execute(INSTALL, *update, *apply)
+        self.assertFalse((self.project / CI_WORKFLOW).exists())
+        self.assertFalse((self.project / ".ai/ci").exists())
+        ignore = self.project / ".gitignore"
+        self.assertNotIn(IGNORE_BEGIN, ignore.read_text(encoding="utf-8"))
+        with ignore.open("a", encoding="utf-8") as stream:
+            stream.write(f"{IGNORE_BEGIN}\n.env.mine\n{IGNORE_END}\n")
+        self.write(".ai/verification.json", '{"checks":[{"name":"local","command":["python","--version"]}]}')
+        self.write(PROJECT_SETUP, "name: Local setup\n")
+        before = files(self.project)
+        preview = self.execute(INSTALL, *update, CI_OPTION)
+        self.assertIn(CI_WORKFLOW, preview)
+        self.assertIn(f"[INFO] {PROJECT_SETUP} enables project checks", preview)
+        self.assertEqual(files(self.project), before)
+        self.execute(INSTALL, *update, CI_OPTION, *apply)
+        installed = files(self.project)
+        self.assertNotIn(PROJECT_SETUP, json.loads(installed[tool.STATE])["managed_files"])
+        for path in (".gitignore", ".github/workflows/other.yml", ".ai/verification.json", PROJECT_SETUP):
+            self.assertEqual(installed[path], before[path])
+
+        # Rehearse a prior template version. An ordinary update must still maintain CI.
+        state = self.project / tool.STATE
+        record = json.loads(state.read_bytes())
+        workflow = self.write(CI_WORKFLOW, "name: Previous\n")
+        record["managed_files"][CI_WORKFLOW] = hashlib.sha256(workflow.read_bytes()).hexdigest()
+        state.write_text(json.dumps(record), encoding="utf-8")
+        self.execute(INSTALL, *update, *apply)
+        self.assertEqual(files(self.project), installed)
+        self.write(CI_WORKFLOW, "name: Local\n")
+        before = files(self.project)
+        self.assertIn(f"[KEEP] {CI_WORKFLOW}", self.execute(INSTALL, *update, *apply))
+        self.assertEqual(files(self.project), before)
+        state.write_text(json.dumps(record), encoding="utf-8")
+        for change in ("edited", "removed"):
+            if change == "removed":
+                workflow.unlink()
+            before = files(self.project)
+            self.assertIn(f"[CONFLICT] {CI_WORKFLOW}", self.execute(INSTALL, *update, *apply, ok=False))
+            self.assertEqual(files(self.project), before)
 
     def test_offline_download_failure_and_verified_cache(self) -> None:
         name = "rulesync-darwin-arm64"
@@ -392,7 +514,8 @@ class StarterTests(unittest.TestCase):
         self.project = self.base / "中文 project"
         with patch.dict(os.environ, PATH=str(self.base)):
             self.require_cli()  # Needs the standalone cache, independent of any PATH shim.
-            self.init("--apply", "--yes", "--with-codebuddy")
+            self.init("--apply", "--yes", "--with-codebuddy", CI_OPTION)
+            self.assertTrue((self.project / CI_WORKFLOW).is_file())
             self.assertIn(tool.VERSION, self.cli("doctor"))
             for action in ("preview", "sync", "check"):
                 self.agent(action)
@@ -584,13 +707,18 @@ p.finish(True)
         import project_files as f
 
         original = self.write("a.md", "before")
+        state = self.write(tool.STATE, "previous state\n")
+        ignore = self.write(".gitignore", "local\n")
         project = f.Project(self.project, self.base / "stage")
+        for name in (tool.STATE, ".ai/ci/security/audit-secrets.sh", CI_WORKFLOW, ".gitignore"):
+            project.put(name, b"updated\n")
         project.put("a.md", b"after")
         project.put("b.md", b"fail")
         real = f.atomic
 
         def fail(path: Path, data: bytes, mode: int) -> None:
             if path.name == "b.md":
+                self.assertTrue((self.project / CI_WORKFLOW).exists())
                 raise OSError("no space")
             real(path, data, mode)
 
@@ -598,6 +726,10 @@ p.finish(True)
             project.finish(True)
         self.assertEqual(original.read_bytes(), b"before")
         self.assertFalse((self.project / f.JOURNAL).exists())
+        self.assertFalse((self.project / CI_WORKFLOW).exists())
+        self.assertFalse((self.project / ".ai/ci/security/audit-secrets.sh").exists())
+        self.assertEqual(state.read_bytes(), b"previous state\n")
+        self.assertEqual(ignore.read_bytes(), b"local\n")
 
     def test_explicit_prune_retires_only_unchanged_managed_outputs(self) -> None:
         self.require_cli()

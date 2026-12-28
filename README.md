@@ -75,6 +75,22 @@ python3 .ai/agent.py workflow show development T-01
 
 安装器在临时目录内检查差异，冲突会列出路径并阻止写入。遇到问题请查阅[详细指南](docs/USER_GUIDE.html)。
 
+### 按需安装 GitHub Actions CI
+
+在模板仓库中按项目状态选择一条命令预览。核对变更后，在同一条命令末尾加 `--apply --yes` 安装。未启用的项目默认不生成工作流，已启用的项目后续 `update` 会保留选择。
+
+```bash
+# 新项目
+python3 scripts/install.py init --target ../my-project --with-github-actions
+
+# 已经用 init 创建的项目
+python3 scripts/install.py update --target ../my-project --with-github-actions
+```
+
+将目标项目的 `.github/workflows/atk-ci.yml`、`.ai/ci/`、`.gitignore` 和安装记录一并提交。默认分支推送、创建或更新 PR、手动运行时，CI 会扫描凭证并检查 Agent 配置和漏交的生成文件。疑似凭证或扫描异常会让 CI 失败，其他安全风险只警告。
+
+项目测试默认关闭。按 [Python、Node.js 或 Go 示例](templates/github-actions/README.md) 合并 `.ai/verification.json`，并将准备环境的组合 Action 放到 `.github/actions/atk-project-setup/action.yml` 后，CI 才会运行 `verify`。详见[安装、触发与检查结果](docs/USER_GUIDE.html#按需安装-github-actions-ci)。
+
 ### 前端界面设计
 
 Rulesync 项目通过 `init` 或 `update` 获得内置技能 [atk-frontend-design](docs/USER_GUIDE.html#2-9-前端界面设计)。它优先沿用项目的设计规范和组件，支持只做规划、开发界面或单独审查。

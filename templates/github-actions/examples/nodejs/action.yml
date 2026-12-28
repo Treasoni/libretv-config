@@ -1,0 +1,12 @@
+name: Prepare Node.js tests
+description: Set up Node.js and install the dependencies locked by npm.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Install project dependencies
+      shell: bash
+      run: npm ci

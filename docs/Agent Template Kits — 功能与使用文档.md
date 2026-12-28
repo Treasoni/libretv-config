@@ -54,7 +54,7 @@ Agent Template Kits 是一组**可移植、可安装**的 AI Agent 工程模板�
 
 ## 2. 核心功能
 
-本产品包含 **8 大功能模块**，可单独安装，也可组合使用：
+各项功能的安装方式取决于项目使用的入口。新项目可通过 `init` 初始化，原有项目可继续按组件安装。
 
 ### 2.1 自学习系统（Self-Learning）
 
@@ -147,6 +147,10 @@ Agent Template Kits 是一组**可移植、可安装**的 AI Agent 工程模板�
 Rulesync 项目执行 `init` 或 `update` 时会获得 `.ai/skills/atk-frontend-design/`。模板仓库通过 `agent-sync.json` 同步这项技能，旧版组件安装器的选项保持不变。
 
 技能使用本地 Markdown 指南，无需额外下载插件或设计数据库。视觉设计参考 [Anthropic 的 frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design)，界面审查借鉴 [Impeccable](https://github.com/pbakaus/impeccable)。
+
+### 2.10 GitHub Actions CI
+
+使用 `init` 创建的项目可[按需安装 GitHub Actions CI](#按需安装-github-actions-ci)。每次检查先扫描疑似凭证和代码风险，再确认 Agent 配置有效且生成文件已经提交。项目维护者可以单独启用测试、代码检查和构建。
 
 ---
 
@@ -292,6 +296,44 @@ python3 .ai/agent.py workflow show development T-01
 只在可信项目运行 `python3 .ai/agent.py verify`。它先执行 check，再在项目根目录按顺序运行参数数组，默认不启用 Shell。python 和 python3 使用当前解释器。空配置、命令缺失和执行失败均返回非零。check、同步和安装不会执行这些业务命令。
 
 完整任务使用 `python3 .ai/agent.py verify --run development T-01` 记录验证结果。发版时将 development 替换为 release。开发 P3 和发布 P2 在完成或跳过时检查质量记录，后续阶段在开始、恢复和完成时重新核对。验证失败或输入变化后需要重新运行带任务编号的验证。Git 项目比较已跟踪及未忽略的工作文件，非 Git 项目跳过常见构建、依赖和缓存目录。文档交接可以更新 `docs/ai/` 和运行记录。验证期间不要修改源码，构建产物应放在忽略目录。临时豁免须在运行文件头部写明 quality_gate 为 waived、quality_gate_owner 负责人和 quality_gate_due 截止日（YYYY-MM-DD），在正文说明原因与补验计划。配置流程 shared-assets 的最终检查使用 check。
+
+### 按需安装 GitHub Actions CI
+
+在模板仓库中，选择适合目标项目的一条命令预览变更。确认后在原命令末尾加 `--apply --yes`。此选项适用于 Rulesync 项目。
+
+```bash
+# 初始化时启用
+python3 scripts/install.py init --target ../my-project --with-github-actions
+
+# 给已有的 init 项目补装
+python3 scripts/install.py update --target ../my-project --with-github-actions
+```
+
+工作流默认不安装。启用后，普通 `update` 会沿用安装记录。安装器会列出工作流、扫描脚本和示例，并在需要时向 `.gitignore` 添加本地凭证忽略规则。若目标路径已有不归安装器管理的同名工作流或扫描脚本，安装会停止并提示冲突。
+
+若项目已有 `.github/actions/atk-project-setup/action.yml`，安装器会提示项目检查已启用。提交工作流前先审阅这个文件和 `.ai/verification.json`，确保其中的命令适合在 CI 中运行。
+
+在目标项目中检查变更，将 `.github/workflows/atk-ci.yml`、`.ai/ci/`、`.gitignore` 和 `.agent-template-kits/install-state.json` 随项目源文件一起提交。
+
+#### 触发方式和检查结果
+
+默认分支收到推送，或有人创建、重新打开 PR、向 PR 推送新提交时，CI 会运行。普通开发分支的推送可能出现一条跳过检查的记录。工作流进入默认分支后，可在 GitHub 的 Actions 页面选择 **Agent Template Kits CI** 并手动运行。
+
+工作流在 Ubuntu 上使用仓库内容只读权限。它不会回写文件、修改分支保护、发布或部署。是否要求检查通过才能合并，由项目的仓库规则决定。
+
+| 检查 | 执行内容 | 结果与处理 |
+| --- | --- | --- |
+| 安全扫描 | 在安装项目依赖前执行 `bash .ai/ci/security/audit-secrets.sh --project`，检查当前文件，不扫描 Git 历史 | 平衡模式下，疑似凭证及扫描异常会让 CI 失败。其他风险仅警告。报告只显示位置和规则，不输出匹配内容 |
+| Agent 配置 | 运行 `sync`、`check --offline`，再检查 Git 工作区 | 配置无效、同步后有文件变化或新增未忽略的文件时失败。在本地运行 `python3 .ai/agent.py sync`，核对 `git status` 并提交所需文件 |
+| 项目检查 | 显式启用后准备环境，再执行 `python3 .ai/agent.py verify` | 未启用时显示“项目检查未运行”。启用后，清单为空、环境准备失败或命令失败都会让 CI 失败 |
+
+#### 接入项目测试、代码检查和构建
+
+1. 从 `.ai/ci/examples/` 中选择 `python`、`nodejs` 或 `go` 示例。Python 示例使用 Python 3.12 和 unittest，Node.js 示例运行 `npm ci` 和 `npm test`，Go 示例从 `go.mod` 读取版本并运行 `go test ./...`。
+2. 审阅项目现有命令，将示例 `verification.json` 的检查项合并到 `.ai/verification.json`。检查名必须唯一。准备好依赖后，在可信项目中用 `python3 .ai/agent.py verify` 试跑。
+3. 将示例 `action.yml` 复制到 `.github/actions/atk-project-setup/action.yml`，按项目需要调整环境准备步骤，并与检查清单一起提交。该路径的文件是启用开关，单独配置清单不会自动执行项目测试。
+
+每项检查都要能在 Ubuntu 上运行。按平台配置命令时，请提供 `linux` 或 `default`，缺少两者会导致配置检查失败。请勿在命令或日志中写入凭证。移走组合 Action 并提交变更即可停用项目检查，保留本地清单。CI 不会写入本机工作流的验收记录。详见[随项目安装的说明与示例](../templates/github-actions/README.md)。
 
 ### 安装、冲突和离线使用
 
@@ -795,7 +837,7 @@ skills/security-secret-audit/scripts/audit-secrets.sh --project --strict
 git diff --check
 ```
 
-> GitHub Actions 会对 push 到 `main` 和 pull request 执行同类检查（覆盖 Ubuntu、macOS、Windows 三平台）。
+> 模板仓库自身的 GitHub Actions 会在推送到 `main`、`codex/**` 分支或提交 PR 时执行同类检查，覆盖 Ubuntu、macOS、Windows 三个平台。使用模板创建的项目可另行[安装项目 CI](#按需安装-github-actions-ci)。
 
 ### 辅助验证脚本
 

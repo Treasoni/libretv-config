@@ -1,0 +1,8 @@
+{
+  "checks": [
+    {
+      "name": "node-tests",
+      "command": {"default": ["npm", "test"], "windows": ["npm.cmd", "test"]}
+    }
+  ]
+}

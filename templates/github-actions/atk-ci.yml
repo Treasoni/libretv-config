@@ -1,0 +1,60 @@
+name: Agent Template Kits CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Credential and risk scan
+    # The default branch can be renamed. A skipped scan also skips its dependent job.
+    if: github.event_name != 'push' || (!github.event.deleted && github.ref_name == github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Scan the checkout before installing dependencies
+        run: bash .ai/ci/security/audit-secrets.sh --project
+
+  checks:
+    name: Agent configuration and optional project checks
+    needs: security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - name: Rebuild and check Agent configuration
+        run: |
+          python3 .ai/agent.py sync
+          python3 .ai/agent.py check --offline
+          # Sync can repair missing outputs. Report paths only, including new files.
+          changes=$(git status --porcelain=v1 --untracked-files=all)
+          if [[ -n "$changes" ]]; then
+            echo '::error::Run python3 .ai/agent.py sync and commit the generated files.'
+            printf '%s\n' "$changes"
+            exit 1
+          fi
+      - name: Check for project opt-in
+        id: project
+        run: |
+          if [[ -f .github/actions/atk-project-setup/action.yml ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Project checks not enabled. 项目检查未运行。' | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Prepare project dependencies
+        if: steps.project.outputs.enabled == 'true'
+        uses: ./.github/actions/atk-project-setup
+      - name: Run project checks
+        if: steps.project.outputs.enabled == 'true'
+        run: python3 .ai/agent.py verify
