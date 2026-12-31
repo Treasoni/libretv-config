@@ -12,8 +12,11 @@
 | `libretv-live.json` | 非成人直播源 31 个（纯直播订阅） | 只想要直播源 |
 | `libretv-default-sources.json` | 推荐非成人点播源的 JSON 数组（23 个） | 用于 `DEFAULT_SOURCES` 环境变量 |
 | `libretv-default-live-sources.json` | 推荐直播源的 JSON 数组（25 个） | 用于 `DEFAULT_LIVE_SOURCES` 环境变量 |
+| `libretv-settings.json` | 推荐非成人点播源 23 个 + 直播源 25 个的整机配置文件 | 直接在「配置导入导出 → 导入配置」上传 |
+| `libretv-settings-all.json` | 全部点播源 44 个（含成人标记）+ 直播源 31 个的整机配置文件 | 直接在「配置导入导出 → 导入配置」上传 |
+| `libretv-settings-adult.json` | 成人点播源 20 个 + 成人直播源 2 个的整机配置文件 | 成人专用整机配置，导入后关闭成人过滤 |
 
-所有订阅文件都使用 LibreTV-SourceList JSON 格式（`version: 2`），同时包含 `sources` 与 `liveSources`。只写 `liveSources` 的 `libretv-live.json` 是纯直播订阅。
+所有订阅文件都使用 LibreTV-SourceList JSON 格式（`version: 2`），同时包含 `sources` 与 `liveSources`。只写 `liveSources` 的 `libretv-live.json` 是纯直播订阅。`libretv-settings*.json` 则是 LibreTV 的整机备份格式（顶层名称为 `LibreTV-Settings`），只能用于「配置导入导出 → 导入配置」。
 
 ## 方式一：在 LibreTV 中填写订阅地址（推荐）
 
@@ -35,7 +38,7 @@ https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources-a
 3. 订阅后，点播源会自动勾选，直播源会自动启用。
 4. 之后可以在订阅条目上点 **⟳** 手动同步，或设置自动刷新周期。
 
-订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。
+订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。另外，订阅地址必须公网可访问；如果本仓库是私有的，GitHub Raw 链接会返回 404，需要先把仓库设为 Public，或改用公开 Gist、对象存储、静态托管等地址。
 
 ## 方式二：部署时用环境变量预置
 
@@ -63,6 +66,16 @@ python3 -c "import json; print(json.dumps(json.load(open('libretv-default-live-s
 DEFAULT_SUBSCRIPTIONS='["https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources.json"]'
 ```
 
+## 方式三：导入整机配置文件（本地文件，无需托管）
+
+如果你不想把 JSON 托管到公网，可以直接导入整机配置文件：
+
+1. 打开 LibreTV，进入 **设置 → 数据 → 配置导入导出 → 导入配置**。
+2. 选择 `libretv-settings.json`（推荐）或 `libretv-settings-all.json`。
+3. 确认覆盖后页面会自动刷新，点播源、直播源和偏好设置会一次性导入。
+
+注意：`libretv-settings*.json` 是整机配置文件，会覆盖当前设备上的配置；`libretv-sources*.json`、`libretv-default-*.json` 是数据源列表，不能从这个入口导入，上传时会报「不是 LibreTV 的配置文件」或「配置文件格式不正确」。
+
 ## 成人内容说明
 
 - `libretv-sources.json` 不包含成人源，适合直接分享。
@@ -80,6 +93,9 @@ LibreTV 会按规则过滤：成人源在成人过滤开启时会被跳过；TVB
 
 **Q：订阅文件能直接放 TVBOX 配置吗？**
 LibreTV 的订阅地址也兼容 TVBOX 单仓配置，但本仓库已经转换成原生 LibreTV-SourceList 格式，导入结果更明确，不依赖 TVBOX 的 Spider 引擎。TVBOX 多仓配置（顶层是 `urls`）和 Base64 分享链接不支持直接作为订阅地址。
+
+**Q：为什么导入 `libretv-sources.json` 时报「不是 LibreTV 的配置文件」？**
+「配置导入导出 → 导入配置」只接受 `libretv-settings*.json` 这种整机备份文件。`libretv-sources.json` 是数据源订阅文件，应填到「设置 → 源管理 → 数据源订阅」的 URL 输入框里；不想托管 URL 时，改用 `libretv-settings.json` 通过「导入配置」上传。
 
 ## 数据来源
 
