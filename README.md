@@ -38,14 +38,31 @@ https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources-a
 3. 订阅后，点播源会自动勾选，直播源会自动启用。
 4. 之后可以在订阅条目上点 **⟳** 手动同步，或设置自动刷新周期。
 
-订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。订阅地址必须公网可访问；如果 GitHub Raw 访问较慢，可以使用 jsDelivr 镜像：
+订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。订阅地址必须公网可访问。
+
+### 国内网络与 GitHub 加速
+
+`raw.githubusercontent.com` 在国内经常超时或无法访问。能不能直接订阅，取决于部署 LibreTV 的服务器/容器所在网络：
+
+- **海外部署**：优先直接使用上面的 GitHub Raw 地址。
+- **国内服务器**：优先使用 jsDelivr 镜像（已验证返回 JSON）：
 
 ```text
 https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources.json
-https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources-all.json
-https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-live.json
-https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources-adult.json
 ```
+
+- 如果 jsDelivr 也不可达，可以使用 GitHub 加速前缀。格式是「加速前缀 + 完整 Raw 地址」，以下地址已验证可用：
+
+```text
+https://gh-proxy.com/https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources.json
+https://ghproxy.net/https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources.json
+```
+
+- 以下前缀测试时出现 TLS 握手失败/不可达，暂不建议作为首选：`https://github.moeyy.xyz/`、`https://mirror.ghproxy.com/`。
+
+把地址末尾的 `libretv-sources.json` 换成 `libretv-sources-all.json`、`libretv-live.json` 或 `libretv-sources-adult.json`，即可订阅其他文件。
+
+注意：LibreTV 是**服务端拉取订阅**，要在部署 LibreTV 的服务器/容器里测试，不是只看浏览器能否打开。`curl -L <地址>` 返回以 `{"name":...` 开头的 JSON 才可用；如果返回 HTML、403、超时，或导入时报「格式不正确」，通常是加速地址返回了错误页或被限流，换一个地址即可。第三方加速服务可能限流或变更，长期使用建议优先 jsDelivr 或自行托管。
 
 ## 方式二：部署时用环境变量预置
 
