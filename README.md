@@ -38,7 +38,14 @@ https://raw.githubusercontent.com/Treasoni/libretv-config/main/libretv-sources-a
 3. 订阅后，点播源会自动勾选，直播源会自动启用。
 4. 之后可以在订阅条目上点 **⟳** 手动同步，或设置自动刷新周期。
 
-订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。另外，订阅地址必须公网可访问；如果本仓库是私有的，GitHub Raw 链接会返回 404，需要先把仓库设为 Public，或改用公开 Gist、对象存储、静态托管等地址。
+订阅由 LibreTV 服务端拉取，因此不需要配置 CORS；但地址必须直接返回 JSON，不能是 Base64 或压缩包装后的分享链接。订阅地址必须公网可访问；如果 GitHub Raw 访问较慢，可以使用 jsDelivr 镜像：
+
+```text
+https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources.json
+https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources-all.json
+https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-live.json
+https://cdn.jsdelivr.net/gh/Treasoni/libretv-config@main/libretv-sources-adult.json
+```
 
 ## 方式二：部署时用环境变量预置
 
