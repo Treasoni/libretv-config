@@ -20,6 +20,13 @@
       "mode": "copy"
     },
     {
+      "id": "skill:libretv-source-curation",
+      "scope": "skills",
+      "source": "skills/libretv-source-curation",
+      "destination": "libretv-source-curation",
+      "mode": "copy"
+    },
+    {
       "id": "skill:maintain-learnings",
       "scope": "skills",
       "source": "skills/maintain-learnings",

@@ -181,6 +181,14 @@ skills/security-secret-audit/scripts/audit-secrets.sh --history
 
 审计输出只包含 scope、路径、行号和规则名，不输出匹配内容。`--fix` 只维护标记的本地凭证 ignore block，且必须与 `--project` 一起使用；CI 不应运行 `--fix`。
 
+## LibreTV 数据源
+
+本仓库同时提供可直接导入 LibreTV 的数据源文件与使用说明：[LIBRETV-SOURCES.md](LIBRETV-SOURCES.md)。
+
+- 数据源文件：`libretv-sources.json`、`libretv-sources-all.json`、`libretv-sources-adult.json`、`libretv-live.json`
+- 环境变量数组：`libretv-default-sources.json`、`libretv-default-live-sources.json`
+- 整理与校验 skill：`skills/libretv-source-curation/`
+
 ## Profile 支持级别
 
 - Tier 1：Codex、Claude Code、CodeBuddy。执行 Ubuntu、macOS、Windows 安装与更新验证。

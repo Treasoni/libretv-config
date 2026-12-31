@@ -1,0 +1,131 @@
+{
+  "name": "LibreTV 直播源（非成人）",
+  "version": 2,
+  "liveSources": [
+    {
+      "name": "初秋语 IPTV",
+      "url": "https://raw.githubusercontent.com/qist/tvbox/master/list.m3u"
+    },
+    {
+      "name": "初秋语 电台",
+      "url": "https://raw.githubusercontent.com/qist/tvbox/master/radio.m3u"
+    },
+    {
+      "name": "IPTV IPv4",
+      "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv4/result.m3u"
+    },
+    {
+      "name": "myIPTV IPv4",
+      "url": "https://raw.githubusercontent.com/suxuang/myIPTV/refs/heads/main/ipv4.m3u"
+    },
+    {
+      "name": "FreeTV",
+      "url": "https://freetv.us.ci/live.m3u"
+    },
+    {
+      "name": "直播电视 IPTV4",
+      "url": "https://live.zbds.top/tv/iptv4.m3u",
+      "epg": "http://epg.51zmt.top:8000/e.xml"
+    },
+    {
+      "name": "BurningC4 中文 IPTV",
+      "url": "https://raw.githubusercontent.com/BurningC4/Chinese-IPTV/master/TV-IPV4.m3u"
+    },
+    {
+      "name": "茶客源",
+      "url": "https://raw.githubusercontent.com/vamoschuck/TV/main/M3U"
+    },
+    {
+      "name": "YueChan Live",
+      "url": "https://raw.githubusercontent.com/YueChan/Live/main/IPTV.m3u"
+    },
+    {
+      "name": "Kimentanm",
+      "url": "https://raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"
+    },
+    {
+      "name": "YanG 集合",
+      "url": "https://raw.githubusercontent.com/YanG-1989/m3u/main/Gather.m3u"
+    },
+    {
+      "name": "虎牙一起看",
+      "url": "https://sub.ottiptv.cc/huyayqk.m3u"
+    },
+    {
+      "name": "斗鱼一起看",
+      "url": "https://sub.ottiptv.cc/douyuyqk.m3u"
+    },
+    {
+      "name": "YY 轮播",
+      "url": "https://sub.ottiptv.cc/yylunbo.m3u"
+    },
+    {
+      "name": "哔哩哔哩直播",
+      "url": "https://sub.ottiptv.cc/bililive.m3u"
+    },
+    {
+      "name": "CNTV IPv4",
+      "url": "https://peterhchina.github.io/iptv/CNTV-V4.m3u"
+    },
+    {
+      "name": "iptv-org 中文",
+      "url": "https://iptv-org.github.io/iptv/languages/zho.m3u"
+    },
+    {
+      "name": "iptv-org 台湾",
+      "url": "https://iptv-org.github.io/iptv/countries/tw.m3u"
+    },
+    {
+      "name": "epg.pw 中国大陆",
+      "url": "https://epg.pw/test_channels.m3u"
+    },
+    {
+      "name": "epg.pw 中国香港",
+      "url": "https://epg.pw/test_channels_hong_kong.m3u"
+    },
+    {
+      "name": "epg.pw 中国澳门",
+      "url": "https://epg.pw/test_channels_macau.m3u"
+    },
+    {
+      "name": "epg.pw 中国台湾",
+      "url": "https://epg.pw/test_channels_taiwan.m3u"
+    },
+    {
+      "name": "epg.pw 新加坡",
+      "url": "https://epg.pw/test_channels_singapore.m3u"
+    },
+    {
+      "name": "epg.pw 马来西亚",
+      "url": "https://epg.pw/test_channels_malaysia.m3u"
+    },
+    {
+      "name": "Free-TV 世界",
+      "url": "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"
+    },
+    {
+      "name": "IPTV 默认源",
+      "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u"
+    },
+    {
+      "name": "IPTV IPv6",
+      "url": "https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/ipv6/result.m3u"
+    },
+    {
+      "name": "myIPTV IPv6",
+      "url": "https://raw.githubusercontent.com/suxuang/myIPTV/refs/heads/main/ipv6.m3u"
+    },
+    {
+      "name": "范明明 IPv6",
+      "url": "https://raw.githubusercontent.com/fanmingming/live/main/tv/m3u/ipv6.m3u"
+    },
+    {
+      "name": "BigBigGrandG",
+      "url": "https://raw.githubusercontent.com/BigBigGrandG/IPTV-URL/release/Gather.m3u"
+    },
+    {
+      "name": "iptv-org 全球",
+      "url": "https://iptv-org.github.io/iptv/index.m3u"
+    }
+  ]
+}

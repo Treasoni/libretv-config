@@ -7,6 +7,7 @@ agent profile's `skills_dir`.
 | --- | --- |
 | `atk-frontend-design` | Plan, implement, or review web interfaces using the project's existing design system and components. |
 | `digest` | Record real task learnings and errors without inventing entries. |
+| `libretv-source-curation` | Convert external video source lists into validated LibreTV-SourceList JSON and env-ready arrays. |
 | `maintain-learnings` | Audit recurring learning failures, fix their source, and archive resolved records. |
 | `prompt-cache-optimizer` | Audit prompt-cache layout, telemetry, and regression fixtures. |
 | `security-secret-audit` | Scan staged files, working trees, or history for exposed secrets and high-confidence project-security risks. |

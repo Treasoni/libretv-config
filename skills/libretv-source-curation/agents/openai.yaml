@@ -1,0 +1,4 @@
+interface:
+  display_name: "LibreTV Source Curation"
+  short_description: "Curate external video sources into validated LibreTV JSON"
+  default_prompt: "Use $libretv-source-curation to convert and validate these video source repositories for LibreTV."

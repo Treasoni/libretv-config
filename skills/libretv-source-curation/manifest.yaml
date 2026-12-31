@@ -1,0 +1,20 @@
+apiVersion: agent-platform/v1
+kind: Skill
+metadata:
+  name: libretv-source-curation
+  version: 0.1.0
+  description: "Curate external video source repositories into validated LibreTV data-source JSON files."
+spec:
+  entrypoint: SKILL.md
+  capabilities:
+    - libretv.sources.curate
+    - libretv.sources.validate
+  permissions:
+    filesystem: write
+    network: allow
+    subprocess: allow
+    git: none
+  dependsOn: []
+  lifecycle:
+    discoverable: true
+    deprecated: false
