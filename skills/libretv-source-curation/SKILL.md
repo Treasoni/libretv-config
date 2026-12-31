@@ -60,6 +60,10 @@ Classify every input before converting it:
 - **Animeko `web-selector` sources** (`exportedMediaSourceDataList`): not compatible with LibreTV. LibreTV needs Apple CMS JSON APIs, not HTML selector scrapers. Do not invent an API URL; report the incompatibility instead.
 - **TVBOX multi-repo / Base64 / compressed share links**: not directly importable. Ask for the single-repo JSON or a raw JSON URL.
 
+## Pinned Upstreams
+
+For the curated files in this repository, read `upstreams.json` at the repository root before refreshing sources. It pins the contributing repositories, branch names, snapshot commits, file paths, and contribution counts. Current primary upstreams are `hafrey1/LunaTV-config` for VOD and `youhunwl/TVAPP` for live; `qist/tvbox` is a secondary source and `MajoSissi/animeko-source` is incompatible. Treat `pinned_commit` as the last curated baseline, fetch the latest default-branch files for an update, and regenerate both the source lists and `libretv-settings*.json` backups.
+
 ## Curation Workflow
 
 1. **Inventory and fetch.** Use the GitHub API tree or raw URLs to find configs, then fetch the relevant JSON/M3U files. Parse JSON5-like configs tolerantly: strip `//` and `/* */` comments outside strings and remove trailing commas before parsing. Preserve UTF-8 source names.

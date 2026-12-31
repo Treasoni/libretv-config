@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-31",
+  "description": "Pinned upstream repositories used to build the LibreTV data-source files in this repository. Refresh from these repositories, then re-run the libretv-source-curation validation workflow.",
+  "upstreams": [
+    {
+      "id": "lunatv-config",
+      "name": "hafrey1/LunaTV-config",
+      "repo": "https://github.com/hafrey1/LunaTV-config",
+      "role": "primary-vod",
+      "branch": "main",
+      "pinned_commit": "7c8ab1d558d21566d7d7e37d5f68b34711027be8",
+      "files": [
+        {
+          "path": "LunaTV-config.json",
+          "url": "https://raw.githubusercontent.com/hafrey1/LunaTV-config/main/LunaTV-config.json",
+          "purpose": "完整 api_site 列表（含成人源）"
+        },
+        {
+          "path": "jin18.json",
+          "url": "https://raw.githubusercontent.com/hafrey1/LunaTV-config/main/jin18.json",
+          "purpose": "非成人精简列表"
+        },
+        {
+          "path": "jingjian.json",
+          "url": "https://raw.githubusercontent.com/hafrey1/LunaTV-config/main/jingjian.json",
+          "purpose": "非成人 + 成人精简列表"
+        }
+      ],
+      "contribution": {
+        "recommended_vod": 21,
+        "all_vod": 40,
+        "adult_vod": 18
+      },
+      "notes": "点播源主来源；推荐列表 23 个点播源中有 21 个来自此项目。"
+    },
+    {
+      "id": "tvapp",
+      "name": "youhunwl/TVAPP",
+      "repo": "https://github.com/youhunwl/TVAPP",
+      "role": "primary-live",
+      "branch": "main",
+      "pinned_commit": "298a0a7d531d5a853a0a777c8c1cc85181940693",
+      "files": [
+        {
+          "path": "README.md",
+          "url": "https://raw.githubusercontent.com/youhunwl/TVAPP/main/README.md",
+          "purpose": "直播源列表与 TVBOX 接口列表"
+        }
+      ],
+      "contribution": {
+        "recommended_live": 21,
+        "all_live": 27,
+        "recommended_vod": 1
+      },
+      "notes": "直播源主来源；README 中汇总了多条 M3U 直播源，并补充了 1 个点播源（分享爬虫）。"
+    },
+    {
+      "id": "qist-tvbox",
+      "name": "qist/tvbox",
+      "repo": "https://github.com/qist/tvbox",
+      "role": "secondary-vod-live",
+      "branch": "master",
+      "pinned_commit": "e3e288b65d0bff7910bc2104a78249737e408872",
+      "files": [
+        {
+          "path": "README.md",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/README.md",
+          "purpose": "配置文件说明与订阅入口"
+        },
+        {
+          "path": "0821.json",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/0821.json",
+          "purpose": "大而全配置（点播 + 直播线路）"
+        },
+        {
+          "path": "0825.json",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/0825.json",
+          "purpose": "小而精配置"
+        },
+        {
+          "path": "0827.json",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/0827.json",
+          "purpose": "FongMi 风格配置"
+        },
+        {
+          "path": "dianshi.json",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/dianshi.json",
+          "purpose": "自用电视配置（点播 + 直播）"
+        },
+        {
+          "path": "jsm.json",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/jsm.json",
+          "purpose": "家庭电视配置"
+        },
+        {
+          "path": "list.m3u",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/list.m3u",
+          "purpose": "初秋语 IPTV 直播列表"
+        },
+        {
+          "path": "radio.m3u",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/radio.m3u",
+          "purpose": "初秋语电台列表"
+        },
+        {
+          "path": "listx.m3u",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/listx.m3u",
+          "purpose": "成人直播列表"
+        },
+        {
+          "path": "livex.m3u",
+          "url": "https://raw.githubusercontent.com/qist/tvbox/master/livex.m3u",
+          "purpose": "成人直播列表"
+        }
+      ],
+      "contribution": {
+        "recommended_vod_entries": 7,
+        "unique_recommended_vod": 1,
+        "all_vod_entries": 14,
+        "unique_all_vod": 3,
+        "recommended_live_entries": 9,
+        "unique_recommended_live": 4,
+        "adult_live": 2
+      },
+      "notes": "补充来源：提供星光4K、森林资源、魔法资源、4 个独有直播源与 2 个成人直播源；其余点播/直播条目与 LunaTV-config 或 TVAPP 有重叠。"
+    },
+    {
+      "id": "animeko-source",
+      "name": "MajoSissi/animeko-source",
+      "repo": "https://github.com/MajoSissi/animeko-source",
+      "role": "incompatible",
+      "branch": "main",
+      "pinned_commit": "4766b7959cdd5a3217d3fc4023687d5fe94be2e4",
+      "files": [],
+      "contribution": {
+        "recommended_vod": 0,
+        "recommended_live": 0
+      },
+      "notes": "全部为 Animeko web-selector 网页选择器格式，LibreTV 不支持直接导入，未纳入数据源。"
+    }
+  ]
+}

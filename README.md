@@ -123,11 +123,18 @@ LibreTV 的订阅地址也兼容 TVBOX 单仓配置，但本仓库已经转换�
 
 ## 数据来源
 
-- [LibreTV Wiki](https://libretv.is-an.org/wiki/Data-Sources.html)：订阅格式、字段限制与兼容规则
-- [qist/tvbox](https://github.com/qist/tvbox)：TVBOX 配置中的 Apple CMS 点播源与 M3U 直播源
-- [youhunwl/TVAPP](https://github.com/youhunwl/TVAPP)：TVBOX 接口列表与直播源列表
-- [hafrey1/LunaTV-config](https://github.com/hafrey1/LunaTV-config)：LunaTV/MoonTV `api_site` 点播源
-- [MajoSissi/animeko-source](https://github.com/MajoSissi/animeko-source)：Animeko 订阅源，全部是 `web-selector` 网页选择器格式，LibreTV 不支持直接导入，因此未纳入
+主要影视源来自以下两个 GitHub 项目，已固定在 `upstreams.json` 中（包含分支、当前快照 commit 和具体文件路径）：
+
+| 项目 | 主要角色 | 贡献情况 |
+| --- | --- | --- |
+| [hafrey1/LunaTV-config](https://github.com/hafrey1/LunaTV-config) | **点播主源** | 推荐点播源 21/23，全量点播源 40/44，成人点播源 18/20 |
+| [youhunwl/TVAPP](https://github.com/youhunwl/TVAPP) | **直播主源** | 推荐直播源 21/25，全量直播源 27/31；另补充 1 个点播源（分享爬虫） |
+| [qist/tvbox](https://github.com/qist/tvbox) | 补充源 | 提供星光4K、森林资源、魔法资源、4 个独有直播源与 2 个成人直播源；其余条目与上面两个项目有重叠 |
+| [MajoSissi/animeko-source](https://github.com/MajoSissi/animeko-source) | 不兼容 | 全部是 `web-selector` 网页选择器格式，LibreTV 不支持直接导入，未纳入 |
+
+参考文档：[LibreTV Wiki](https://libretv.is-an.org/wiki/Data-Sources.html)。
+
+以后更新数据源时，直接从 `upstreams.json` 中固定的仓库和文件路径拉取最新版本，再用 `skills/libretv-source-curation/` 的整理和校验流程重新生成 `libretv-sources*.json` 与 `libretv-settings*.json`。`pinned_commit` 是本次整理的快照基线，更新时以各仓库默认分支最新提交为准。
 
 整理时只保留 LibreTV 能直接使用的两类源：
 
